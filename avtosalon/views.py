@@ -7,9 +7,14 @@ from io import BytesIO
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
+from django.contrib.auth import authenticate, login, logout
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+
 
 
 # Bosh sahifa
+@login_required(login_url='login')
 def index(request):
     word = request.GET.get('word', '').strip()
     if word:
@@ -26,6 +31,7 @@ def index(request):
         "cars": car
     })
 
+@login_required(login_url='login')
 
 # Kategoriya bo‘yicha filtrlash
 def category(request, pk):
@@ -40,6 +46,8 @@ def category(request, pk):
 
 
 # Batafsil ko‘rinish
+@login_required(login_url='login')
+
 def detail_car(request, pk):
     car = get_object_or_404(Car, pk=pk)
     car_url = request.build_absolute_uri(car.get_absolute_url())
@@ -54,6 +62,8 @@ def detail_car(request, pk):
 
 
 # PDF yaratish (A4, rasm va QR kod bilan)
+@login_required(login_url='login')
+
 def car_pdf(request, pk):
     car = get_object_or_404(Car, pk=pk)
 
@@ -91,6 +101,8 @@ def car_pdf(request, pk):
 
 
 # Mashina qo‘shish
+@login_required(login_url='login')
+
 def add_car(request):
     if request.method == 'POST':
         form = CarForm(request.POST, request.FILES)
@@ -103,6 +115,8 @@ def add_car(request):
 
 
 # Salon bo‘yicha mashinalar
+@login_required(login_url='login')
+
 def salon_car(request, brend_pk, salon_pk):
     cars = Car.objects.filter(brend=brend_pk, salon=salon_pk)
     cat = Category.objects.all()
@@ -113,3 +127,24 @@ def salon_car(request, brend_pk, salon_pk):
         "brend": brend,
         "cat": cat
     })
+
+
+def login_views(request):
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+
+
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect('index')
+            messages.success(request, 'ok!')
+
+        else:
+            messages.error(request, 'Login yoki parol xato!')     
+            
+    form = UserLoginForm()
+
+    return render(request, 'login.html', {'form': form})
+        
